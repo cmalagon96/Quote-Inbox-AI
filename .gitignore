@@ -1,0 +1,22 @@
+# Environment and secrets
+.venv/
+.env
+.env.linux
+.env.mac
+
+# Real mail, databases and sign-in tokens. Nothing under var/ is ever committed.
+var/
+*.db
+
+# Python and tools
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Eval run outputs (commit a result on purpose with `git add -f`)
+evals/results/
+
+# Editors and OS files
+.vscode/
+.DS_Store

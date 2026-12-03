@@ -1,0 +1,28 @@
+# External packages, pinned. Add each new one at its stage with a one-line reason.
+# Versions match Local-AI-Project, where the copied code was tested.
+
+# Local model client and structured output (copied quote_assistant/model.py)
+ollama==0.6.3
+pydantic==2.14.3
+httpx==0.28.1
+# LM Studio client used by model.py on macOS, and its dependencies
+lmstudio==1.5.0
+httpx-ws==0.10.0
+wsproto==1.3.2
+msgspec==0.22.0
+# Settings from the env file
+python-dotenv==1.2.4
+# Hosted model for fictional eval emails only, and its dependencies
+anthropic==2.14.0
+httpx2==2.16.2
+jiter==0.19.0
+docstring_parser==0.18.0
+sniffio==1.3.1
+truststore==0.10.5
+opentelemetry-api==1.45.2
+# HTTP API (copied quote_assistant/api.py)
+fastapi==0.165.0
+uvicorn==0.54.0
+# Tests and static analysis
+pytest==9.2.0
+ruff==0.17.6
