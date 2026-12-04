@@ -7,7 +7,8 @@ proves are in [`SKILLS_MAP.md`](SKILLS_MAP.md).
 ## Purpose
 
 An aviation parts broker receives supplier quotes and customer requests by email. This
-system reads that mail from Microsoft Outlook, turns quotes into checked records, finds
+system reads that mail from a shared Microsoft Outlook mailbox, turns quotes into
+checked records, finds
 the cheapest eligible offer for a request, and writes a reply as a draft for a person to
 approve.
 
@@ -29,7 +30,7 @@ SQLite schema, the contract tests T01 to T10 and 22 fictional eval emails.
 
 ## What the system does
 
-1. A new message arrives in one Outlook mail folder.
+1. A new message arrives in one folder of the shared mailbox.
 2. Guards skip mail that needs no action, such as the user's own messages and
    automatic replies.
 3. A classifier labels the message: supplier quote, customer request, or other.
@@ -38,7 +39,8 @@ SQLite schema, the contract tests T01 to T10 and 22 fictional eval emails.
 5. For a customer request, SQL finds the cheapest eligible offer under the domain
    rules.
 6. A model drafts a reply using the stored facts and cited supplier documents.
-7. The draft is saved to the Outlook Drafts folder and listed in a review queue.
+7. The draft is saved to the shared mailbox's Drafts folder and listed in a review
+   queue.
 8. A person approves, edits or rejects it. Sending is done by that person in Outlook.
 
 ## Rules
@@ -47,10 +49,21 @@ SQLite schema, the contract tests T01 to T10 and 22 fictional eval emails.
 
 - **Read and draft only. The application never sends mail.** It does not request the
   Microsoft permission that allows sending.
-- **One folder.** The application reads the folder named in its settings and nothing
-  else.
-- **Recipients come from code.** A draft's recipient is taken from the message being
-  answered. Text inside an email can never set or change it.
+- **One folder in one shared mailbox.** The application reads the folder named in its
+  settings and nothing else. The permission itself reaches further than one folder, so
+  this limit is enforced by the code.
+- **Delegated access only.** A person signs in, and the application can reach only
+  what that person can already open. It holds no application permission, which would
+  let it read mailboxes with nobody signed in. It reads with `Mail.Read.Shared`.
+- **The mailbox address is a setting.** The shared mailbox's address is real data. It
+  lives in the env file, never in code, tests or documents.
+- **Replies go only to marketplace RFQs.** The application drafts a reply only for a
+  message from the marketplace's RFQ sender address, which is named in the settings.
+  Mail from any other sender never gets a draft.
+- **Recipients come from code.** The RFQ arrives from a no-reply address, so the
+  buyer's address is read by code from the fixed `E-mail:` field of the RFQ form. A
+  model never sets or changes a recipient. If that field is missing, malformed or
+  holds more than one address, the message goes to review with no recipient.
 
 ### Data privacy
 
@@ -115,11 +128,26 @@ The learner writes the implementation: every module under `quote_inbox/`, the SQ
 model calls and the tests. Claude tutors, reviews and writes documentation, sample data
 and expected results. Claude supplies feature code only on an explicit request.
 
+## Decisions made
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-03 | The application reads a shared mailbox, not a personal one | That is where the quote mail arrives |
+| 2026-12-03 | It signs in with the delegated permission `Mail.Read.Shared` | Device-code sign-in with no stored secret, and its reach is limited to the signed-in person's own access |
+| 2026-12-03 | No tenant-wide admin consent is granted. The person signing in consents for themselves | Consent for the whole organization would let every user sign in to the app |
+| 2026-12-04 | Replies are drafted only for RFQs from the marketplace's sender address | These RFQs are the daily work, and one allowed sender is a small surface to defend |
+| 2026-12-04 | The reply's recipient is parsed by code from the RFQ form's `E-mail:` field | The sender is a no-reply address. A model reading the address could be steered by other text in the body |
+
 ## Open decisions
 
 | Decision | Needed by | Notes |
 |---|---|---|
-| Whether the Microsoft 365 tenant lets a user consent to mail permissions, or needs an administrator | Stage 1 | Not checked yet |
+| Whether the tenant lets a user consent to `Mail.Read.Shared` for themselves | Stage 1 | The first sign-in will show it. If the tenant blocks user consent, grant consent for the one account only |
 | Which mail folder the application reads | Stage 1 | A dedicated folder with a mail rule is the safest start |
+| How the application confirms an RFQ really came from the marketplace | Stage 3 | A sender address can be forged. Graph exposes the SPF, DKIM and DMARC results in the message headers |
+| Whether the reply is an email to the buyer or a submission through the form's web link | Stage 7 | The form asks for the web link. The application writes drafts and does nothing else |
+| What happens to a request that names no condition | Stage 7 | Matching needs an exact condition (OH, SV, NE) |
+| Which senders the "own messages" guard skips, now that several people can send from the shared mailbox | Stage 3 | Affects the fields a stored message carries |
+| Whether an unattended deployment uses an application permission scoped to the one mailbox in Exchange | Stage 13 | Needs a stored secret or certificate. Without the Exchange scoping it covers every mailbox |
 | Whether the AWS deployment handles real mail or only fictional mail | Stage 13 | Real mail on AWS means a hosted model sees it |
 | Terraform or AWS CDK | Stage 13 | Choose one |
