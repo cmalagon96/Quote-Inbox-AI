@@ -64,6 +64,9 @@ introduce concepts or packages from later stages unless the learner asks.
   the endpoint before the first request.
 * One branch per stage. Commit and push only when asked. The remote belongs to the
   GitHub account `cmalagon96`.
+* Never add Claude attribution to git history: no `Co-Authored-By: Claude` trailer in a
+  commit message and no "Generated with Claude Code" line in a pull request. The
+  learner is the sole author of record.
 * Contract: `data/sample_quotes.csv` and `data/expected_results.json` (T01–T10). Do not
   change expected results unless the learner deliberately changes the contract.
 
