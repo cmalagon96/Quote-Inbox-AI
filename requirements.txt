@@ -26,3 +26,12 @@ uvicorn==0.54.0
 # Tests and static analysis
 pytest==9.2.0
 ruff==0.17.6
+# Microsoft sign-in with the device-code flow (stage 1), and its dependencies
+msal==1.39.0
+requests==2.34.2
+pyjwt==2.15.1
+cryptography==50.0.2
+urllib3==2.8.0
+cffi==2.1.1
+pycparser==3.12
+charset-normalizer==3.5.3
