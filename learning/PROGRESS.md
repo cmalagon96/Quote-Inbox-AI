@@ -22,6 +22,19 @@ comparison, the HTTP API) are recorded in `Local-AI-Project/learning/PROGRESS.md
     `tests/test_data.py` and `tests/test_fetch.py` written by Claude on request.
     69 tests pass. `msal` 1.39.0 pinned and installed, `var/` created, app
     registration and `.env.mac` filled in. Not yet committed.
+  - 2026-12-07: First sign-in works (device-code flow, scopes `User.Read` and
+    `Mail.Read.Shared`). The token is saved in `var/token_cache.json` (owner-only) and
+    reused: the second run skipped sign-in. Consent: the sign-in hit "Need admin
+    approval" because the tenant does not let users consent; the learner signed in as
+    their own account and, as admin, granted consent for the whole organisation. This
+    replaces the earlier plan of consenting for one user only. The learner wrote the
+    first `auth.py` and `message_from_graph`; Claude rewrote `auth.py` (empty cache
+    on first run, error checks, instructions before waiting, no token printed, code
+    under `__main__`), fixed `message_from_graph` for a missing sender, and wrote
+    `tests/test_auth.py` and `tests/test_graph.py`, all on request. A security
+    review found the cache file was briefly readable by others when first written;
+    Claude fixed it on request. 79 tests pass. Work committed and pushed to `main`;
+    `stage-1-read-mail` is behind it.
 - [ ] 2 Async poller
 - [ ] 3 Guards and classifier
 - [ ] 4 Extraction pipeline and PDFs
@@ -38,38 +51,36 @@ comparison, the HTTP API) are recorded in `Local-AI-Project/learning/PROGRESS.md
 
 ## Next session
 
-Written 2026-12-06. Replace this section each time; the dated entries above are the
+Written 2026-12-07. Replace this section each time; the dated entries above are the
 history.
 
-**Pick up at:** the first sign-in. Create `quote_inbox/mail/auth.py`: load the client
-id and tenant id from the environment, create an MSAL `PublicClientApplication`, run
-the device-code flow for the scope `Mail.Read.Shared`, and print only whether a token
-came back. Run it with `.venv/bin/python -m quote_inbox.mail.auth`. At the consent
-screen, accept for yourself and leave "Consent on behalf of your organization"
-unticked.
+**Pick up at:** the fetch half of the real Graph client in `quote_inbox/mail/`, behind
+`MailClient`. With the token from `auth.py`, look up the folder id from the folder
+name, list the messages in that folder, and turn each one into a `Message` with
+`message_from_graph`.
 
 **Then, in order:**
 
-1. Keep the token between runs with MSAL's `SerializableTokenCache`, saved under `var/`.
-2. The real Graph client in `quote_inbox/mail/`, behind `MailClient`. It turns Graph's
-   JSON into `Message` objects and looks up the folder id from the folder name.
-3. A command-line entry point that calls `fetch_messages` with the real client and a
+1. A command-line entry point that calls `fetch_messages` with the real client and a
    database under `var/`.
-4. Run it on the real folder. The output stays out of git.
-5. A short note in `docs/` on the permission requested and why.
-6. Commit the work on `stage-1-read-mail` (several files are uncommitted).
+2. Run it on the real folder. The output stays out of git.
+3. A short note in `docs/` on the permission requested and why, including the
+   organisation-wide consent granted on 2026-12-07.
+4. Explain, in your own words, the Claude-written code: `auth.py`, `graph.py`,
+   `fetch.py` and their tests.
 
-**Check before the first sign-in:**
+**Check:**
 
-- The app registration shows delegated `Mail.Read.Shared` and no application
-  permission, and "Allow public client flows" is Yes. The learner reported these
-  done; the first sign-in is the proof.
-- The signed-in account has Full Access on the shared mailbox in Exchange.
+- The signed-in account has Full Access on the shared mailbox in Exchange. With
+  delegated permission, the app can read only what that account can read.
 - The old `.env` file can be deleted; settings are read from `.env.mac`.
+- `CLAUDE.md` says one branch per stage, but work is now on `main`. Decide which rule
+  to keep and update `CLAUDE.md` to match.
 
 **Roadmap questions for Stage 1 still to answer:**
 
 - Where does the token live, how long does it last, and what happens when it expires?
+  (Partly answered: it lives in `var/token_cache.json` and is reused between runs.)
 - Which permission does this stage need, and which stage adds the next one?
 
 **Ideas to revisit, because they caused trouble the first time:**
