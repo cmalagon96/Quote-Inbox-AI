@@ -48,8 +48,13 @@ def save_cache(cache: msal.SerializableTokenCache, path: Path) -> None:
     """Write the cache only if something changed, readable by this user only."""
     if cache.has_state_changed:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(cache.serialize())
-        path.chmod(0o600)
+        # Create the file as owner-only from the start, so the token is never
+        # readable by others, not even for a moment. fchmod also locks down a
+        # file that already existed with looser permissions, before writing.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(cache.serialize())
 
 
 def get_token(app: msal.PublicClientApplication) -> dict:

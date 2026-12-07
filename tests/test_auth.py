@@ -33,3 +33,14 @@ class TestTokenCacheFile(unittest.TestCase):
         self.assertTrue(self.path.exists())
         self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
         self.assertEqual(load_cache(self.path).serialize(), cache.serialize())
+
+    def test_existing_loose_file_is_made_private(self):
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text("{}")
+        self.path.chmod(0o644)
+
+        cache = msal.SerializableTokenCache()
+        cache.has_state_changed = True
+        save_cache(cache, self.path)
+
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
