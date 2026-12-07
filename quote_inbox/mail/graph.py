@@ -1,32 +1,27 @@
-from quote_inbox.message import Message
 from datetime import datetime
 
-GRAPH_MESSAGE = {
-    "id": "AAMkAD-fake-001",
-    "internetMessageId": "<fake-001@example.test>",
-    "subject": "RFQ 2341-778 OH x1",
-    "conversationId": "AAQkAD-conv-001",
-    "body": {"contentType": "text", "content": "Please quote 2341-778, OH, qty 1."},
-    "bodyPreview": "Please quote 2341-778, OH, qty 1.",
-    "from": {"emailAddress": {"name": "Example Buyer", "address": "buyer@example.test"}},
-    "hasAttachments": False,
-    "receivedDateTime": "2026-12-01T14:03:22Z",
-}
+from quote_inbox.message import Message
+
 
 def message_from_graph(data: dict) -> Message:
-    dt = datetime.fromisoformat(data["receivedDateTime"])
-    return Message(
-        id = data["id"],
-        internet_message_id = data["internetMessageId"],
-        subject = data["subject"],
-        conversation_id = data["conversationId"],
-        body_content = data["body"]["content"],
-        body_content_type = data["body"]["contentType"],
-        body_preview = data["bodyPreview"],
-        sender_address = data["from"]["emailAddress"]["address"] | None,
-        sender_name = data["from"]["emailAddress"]["name"] | None,
-        has_attachments = data["hasAttachments"],
-        received_date_time = dt
-    )
+    """Turn one message from Microsoft Graph's JSON into a Message.
 
-print(message_from_graph(GRAPH_MESSAGE))
+    Fields every message must have use data[...], so a missing one raises KeyError
+    instead of being invented. Optional fields use .get(), so a missing one is None.
+    A message without a sender (a draft, for example) gets None for both sender fields.
+    """
+    sender = (data.get("from") or {}).get("emailAddress") or {}
+    body = data.get("body") or {}
+    return Message(
+        id=data["id"],
+        internet_message_id=data["internetMessageId"],
+        subject=data.get("subject"),
+        conversation_id=data["conversationId"],
+        body_content=body.get("content"),
+        body_content_type=body.get("contentType"),
+        body_preview=data.get("bodyPreview"),
+        sender_address=sender.get("address"),
+        sender_name=sender.get("name"),
+        has_attachments=data["hasAttachments"],
+        received_date_time=datetime.fromisoformat(data["receivedDateTime"]),
+    )
