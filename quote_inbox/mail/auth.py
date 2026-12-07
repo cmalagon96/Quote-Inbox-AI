@@ -1,4 +1,5 @@
 import os
+import atexit
 from pathlib import Path
 
 import dotenv
@@ -10,15 +11,23 @@ dotenv.load_dotenv(BASE_DIR / ".env.mac", override=True)
 client_id = os.getenv("GRAPH_CLIENT_ID")
 tenant_id = os.getenv("GRAPH_TENANT_ID")
 
+cache = msal.SerializableTokenCache()
+cache_token = BASE_DIR / "var" / "token_cache.json"
 
-global_token_cache = msal.TokenCache()
+cache.deserialize(open(cache_token, "r").read())
+atexit.register(lambda:
+    open(cache_token, "w").write(cache.serialize())
+    if cache.has_state_changed else None
+)
+
 global_client_app = msal.PublicClientApplication(
     client_id=client_id,
     authority=f"https://login.microsoftonline.com/{tenant_id}",
-    token_cache=global_token_cache,
+    token_cache=cache,
 )
-flow = global_client_app.initiate_device_flow(scopes=["User.Read", "Mail.Read.Shared"])
-print(flow)
-token = global_client_app.acquire_token_by_device_flow(flow)
-print(token)
+
+if(len(global_client_app.get_accounts()) == 0):
+    flow = global_client_app.initiate_device_flow(scopes=["User.Read", "Mail.Read.Shared"])
+    token = global_client_app.acquire_token_by_device_flow(flow)
+
 print(global_client_app.get_accounts())
